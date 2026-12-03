@@ -19,12 +19,28 @@ and boot it.
 | `docs/install.md` | the layout, what ubiboot needs, the steps |
 | `docs/boot-moslo.md` | **what boots today:** MOSLO from RAM, then Leste by kexec (2026-11-02), and what is still open |
 | `gps/` | GPS through Harmattan's `nped` and `positioningd` in a chroot, bridged to gpsd (`harmattan-gps`, `positioningd-gpsd.py`) |
-| `sgx/build-deb.sh` | the GPU's user space as `sgx-ddk-um-n950`: TI's DDK 1.17.4948957 for the AM335x (the same SGX530 revision 1.2.5) in place of the GPU libraries of Leste's `sgx-ddk-um-ti343x`, Leste's own `libdbm` kept (release `sgx-ddk-um-n950-1.17.4948957-n950.1`) |
+| `sgx/build-deb.sh` | the GPU's user space as `sgx-ddk-um-n950`: TI's DDK 1.17.4948957 for the AM335x (the same SGX530 revision 1.2.5) in place of the GPU libraries of Leste's `sgx-ddk-um-ti343x`, Leste's own `libdbm` kept (release `sgx-ddk-um-n950-1.17.4948957-n950.2`; n950.1 leaves the GPU off after `ldconfig`) |
 | `harmattan-kexec/` | why Harmattan 2.6.32 dies after a kexec: a boot tracer for the Harmattan kernel (OneNAND + RAM markers, image self-checksum), build and test scripts |
 | `apps/n950-fm/` | FM radio for Hildon (the Pro1X's `pro1x-fm` for the N950's receiver), `n950-fm-audio` for its sound, `n950-fm-test` for a shell; `apps/build-deb.sh` builds it as an armhf .deb in a chroot of a Leste image |
 | `apps/cmt-pulse/` | call audio: `build-deb.sh` builds `cmt_pulse` (maemo-leste/libcmtspeechdata) in an armhf root and packs it as libcmtspeechdata with its start in the X session and a udev rule that gives the group audio `/dev/cmt_speech` |
 | `icd2-wlan/` | Leste's WLAN module for icd2 (libicd-network-wpasupplicant) with a patch: when the access point drops the phone, wpa_supplicant gets 15 s to reconnect before icd2 closes the connection (a drop cost 12 s; a real one on 2026-11-14 was over in 0.4 s); `build-deb.sh` builds the .deb |
 | `mce/patches/` | patches on Leste's mce (`maemo-leste/mce`): the power key wakes and unlocks in one press, see [mce/README.md](mce/README.md) |
+
+## Browsers
+
+The browsers for the N950 and N9 have their own repositories (until
+2026-12-03 they were here under `browser/`, with `docs/webrender-gles2.md`):
+
+| Repository | What | Package |
+| --- | --- | --- |
+| [embedlite-n950](https://github.com/smatkovi/embedlite-n950) | Gecko ESR 153 as EmbedLite engine (PGO build) with a small Qt shell, "Browser (EmbedLite)" | [releases](https://github.com/smatkovi/embedlite-n950/releases) |
+| [firefox-n950](https://github.com/smatkovi/firefox-n950) | Firefox ESR 153, slim build | [releases](https://github.com/smatkovi/firefox-n950/releases) |
+| [webrender-gles2](https://github.com/smatkovi/webrender-gles2) | WebRender on OpenGL ES 2.0 for the SGX530: write-up and driver test tools | – |
+
+Both browsers need the GPU user space from this repository,
+[sgx-ddk-um-n950 n950.2](https://github.com/smatkovi/n950-maemo-leste/releases/tag/sgx-ddk-um-n950-1.17.4948957-n950.2);
+both images install them (`rootfs/release-debs`). Older browser releases
+(embedlite-n950 n950.1–n950.7, firefox-n950 n950.1) stay here.
 
 ## Status
 

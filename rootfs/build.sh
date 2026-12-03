@@ -198,7 +198,8 @@ while read -r d; do
 	n950-fm_*) [ -n "$FM_DEB" ] && { sudo -n cp "$FM_DEB" "$DST/tmp/$f"; debs="$debs /tmp/$f"; continue; } ;;
 	sgx-ddk-um-n950_*) [ -n "$SGX_DEB" ] && { sudo -n cp "$SGX_DEB" "$DST/tmp/$f"; debs="$debs /tmp/$f"; continue; } ;;
 	esac
-	sudo -n curl -sfL -o "$DST/tmp/$f" "$GH/n950-maemo-leste/releases/download/$(echo "${d%/*}" | sed 's/+/%2B/g')/$f"
+	case $d in *:*) repo=${d%%:*} d=${d#*:} ;; *) repo=n950-maemo-leste ;; esac
+	sudo -n curl -sfL -o "$DST/tmp/$f" "$GH/$repo/releases/download/$(echo "${d%/*}" | sed 's/+/%2B/g')/$f"
 	debs="$debs /tmp/$f"
 done < "$REPO/rootfs/release-debs"
 in_target "apt-get -q -y --no-install-recommends -o Dpkg::Options::=--force-confold install $debs && rm -f $debs"

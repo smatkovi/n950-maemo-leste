@@ -155,7 +155,8 @@ debs=
 while read -r d; do
 	case $d in ''|'#'*) continue ;; esac
 	f=${d##*/}
-	sudo -n curl -sfL -o "$DST/tmp/$f" "$GH/$(echo "${d%/*}" | sed 's/+/%2B/g')/$f"
+	case $d in *:*) repo=${d%%:*} d=${d#*:} ;; *) repo=n950-maemo-leste ;; esac
+	sudo -n curl -sfL -o "$DST/tmp/$f" "https://github.com/smatkovi/$repo/releases/download/$(echo "${d%/*}" | sed 's/+/%2B/g')/$f"
 	debs="$debs /tmp/$f"
 done < "$REPO/rootfs/release-debs"
 # the N9's own: FingerTerm, a terminal with its own keyboard
