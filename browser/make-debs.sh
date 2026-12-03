@@ -85,10 +85,11 @@ Recommends: sgx-ddk-um-n950
 Section: web
 Priority: optional
 Homepage: https://github.com/smatkovi/n950-maemo-leste
-Description: Gecko ESR 153 browser engine (EmbedLite) and test shell for the N950
+Description: Gecko ESR 153 browser engine (EmbedLite) and test shell for the N950 and N9
  The EmbedLite engine with WebRender on the SGX530 (OpenGL ES 2.0), its
  Qt 5 binding qtmozembed and QML plugin, and "Browser (EmbedLite)", a
- minimal browser shell: address line, back/forward/reload, switches for
+ minimal browser shell: address line, back/forward/reload, a button for
+ Hildon's task switcher (the N9 has no keyboard), switches for
  animations, ad blocking (by host name, Peter Lowe's list), JavaScript
  per site and data saving on 2G. WebRender's shader programs come
  compiled for the SGX530.
