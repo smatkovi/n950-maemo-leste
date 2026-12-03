@@ -3,7 +3,7 @@
 # the MeeGo-style browser UI exists.
 TEMPLATE = app
 TARGET = embedlite-shell
-QT += quick qml
+QT += quick qml dbus
 CONFIG += link_pkgconfig c++17
 QMAKE_CXXFLAGS += -std=gnu++20
 PKGCONFIG += qt5embedwidget-next153 xcb

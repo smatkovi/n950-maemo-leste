@@ -47,8 +47,17 @@ Rectangle {
             MouseArea { anchors.fill: parent; onClicked: settingsPanel.visible = !settingsPanel.visible }
         }
 
+        // to Hildon's task switcher (the open applications), the shell stays
         Rectangle {
-            anchors { left: buttons.right; right: settingsButton.left; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
+            id: switcherButton
+            anchors { right: settingsButton.left; verticalCenter: parent.verticalCenter; rightMargin: 6 }
+            width: 40; height: 36; radius: 4; color: "#404040"
+            Text { anchors.centerIn: parent; text: "▦"; color: "white"; font.pixelSize: 22 }
+            MouseArea { anchors.fill: parent; onClicked: hildon.taskSwitcher() }
+        }
+
+        Rectangle {
+            anchors { left: buttons.right; right: switcherButton.left; verticalCenter: parent.verticalCenter; leftMargin: 6; rightMargin: 6 }
             height: 36; radius: 4; color: "white"
             TextInput {
                 id: address

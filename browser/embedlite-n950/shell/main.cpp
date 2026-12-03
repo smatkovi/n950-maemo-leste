@@ -1,5 +1,7 @@
 // Minimal EmbedLite browser shell: sets up the embedding context the way
 // qtmozembed's test runner does, then shows main.qml.
+#include <QDBusConnection>
+#include <QDBusMessage>
 #include <QDir>
 #include <QFile>
 #include <QGuiApplication>
@@ -170,6 +172,23 @@ static const char kNoMotionCss[] =
 // and pushed into the engine once it runs and whenever one changes.
 // Animations are off unless switched on: on the N950, redrawing an animated
 // page (a spinning loading indicator) took half the CPU away from scripts.
+// Hildon's task switcher, as Fn+Backspace brings it up on the N950
+// (/etc/n950/xbindkeysrc): the way out of the full-screen shell on a phone
+// without a keyboard, the N9.
+class Hildon : public QObject
+{
+    Q_OBJECT
+
+public:
+    Q_INVOKABLE void taskSwitcher()
+    {
+        QDBusConnection::sessionBus().send(QDBusMessage::createSignal(
+            QStringLiteral("/com/nokia/hildon_desktop"),
+            QStringLiteral("com.nokia.hildon_desktop"),
+            QStringLiteral("exit_app_view")));
+    }
+};
+
 class ShellSettings : public QObject
 {
     Q_OBJECT
@@ -332,6 +351,7 @@ int main(int argc, char **argv)
     QObject::connect(context, &QMozContext::contextDestroyed, &app, &QGuiApplication::quit);
 
     ShellSettings settings;
+    Hildon hildon;
     QObject::connect(context, &QMozContext::initialized, &settings, &ShellSettings::apply);
 
     QQuickView view;
@@ -352,6 +372,7 @@ int main(int argc, char **argv)
         QTimer::singleShot(quitAfter * 1000, view.engine(), &QQmlEngine::quit);
     view.rootContext()->setContextProperty(QStringLiteral("startUrl"), start);
     view.rootContext()->setContextProperty(QStringLiteral("shellSettings"), &settings);
+    view.rootContext()->setContextProperty(QStringLiteral("hildon"), &hildon);
     // EMBEDLITE_SHELL_SCROLLTEST=<seconds>:<swipes>: after a while, swipes up
     // over the page with synthetic touch input, one swipe every 2 s
     const QStringList scrollTest =
