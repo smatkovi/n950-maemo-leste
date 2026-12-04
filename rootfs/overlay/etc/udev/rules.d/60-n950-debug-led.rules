@@ -1,0 +1,5 @@
+# The shared omap3-n950-n9.dtsi declares a "debug::sleep" GPIO LED
+# (gpio162) with linux,default-trigger = "default-on". On the N9 that pin
+# drives the red indicator next to the camera flash, which then glowed all
+# the time as if something were wrong. Keep it off.
+SUBSYSTEM=="leds", KERNEL=="debug::sleep", ATTR{trigger}="none", ATTR{brightness}="0"
