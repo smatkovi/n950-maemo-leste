@@ -9,7 +9,8 @@
 #
 # The NVS: Harmattan's /lib/firmware/wl1271-nvs.bin is a stock default
 # too (wl1271-cal pushed the CAL record to the driver at every start), so
-# the CAL record comes first, Harmattan's file only where CAL has none.
+# the CAL record comes first on the N9, Harmattan's file on the N950 (see
+# below) and where CAL has none.
 # Either is copied over whatever is in place until a marker says so:
 # images carry firmware-ti-connectivity's generic wl127x-nvs.bin.
 
@@ -46,7 +47,11 @@ start() {
 		if [ ! -e "$NVS.generic" ] && [ -e "$NVS" ]; then
 			cp -p "$NVS" "$NVS.generic"
 		fi
-		if /usr/local/sbin/n950-cal-nvs "$NVS"; then
+		# N9 (RM-696) only: wl1271-cal patched the N950's (RM-680) record
+		# before pushing it, and as it is the N950 associates but never
+		# completes the WPA handshake
+		if tr '\0' '\n' < /proc/device-tree/compatible | grep -qx 'nokia,omap3-n9' &&
+			/usr/local/sbin/n950-cal-nvs "$NVS"; then
 			touch "$NVS_CAL"
 		else
 			touch "$NVS_NOCAL"

@@ -10,6 +10,10 @@ heard access points on channel 11 much weaker than the PC next to it (its
 own router not at all, so it never got past authentication) and saw no
 5 GHz network.
 
+The N950's (RM-680) record does not work as it is: wl1271-cal "applied
+patches" to it first, and with the raw record the N950 associates but never
+completes the WPA handshake. n950-firmware runs this on the N9 only.
+
 Usage: n950-cal-nvs <output file>
 Exits 1 (and writes nothing) if there is no valid record.
 """
