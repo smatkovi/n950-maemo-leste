@@ -1,18 +1,19 @@
 #!/sbin/openrc-run
-# The N950's own calibration and firmware files come from its Harmattan
-# partition (2), never from this image: the Wi-Fi's NVS (calibrated for this
-# board, not the generic one of firmware-ti-connectivity), the Bluetooth
+# The phone's own calibration and firmware files, never this image's: the
+# Wi-Fi's NVS from the phone's CAL area (n950-cal-nvs), the Bluetooth
 # firmware that hci_nokia loads and the FM receiver's patch that
 # radio-wl1273 uploads when it switches the receiver on (it runs without
-# one too). Copied once, on the first boot; delete the copies (for the
-# NVS: /var/lib/n950/nvs-from-harmattan) to fetch them again.
+# one too) from its Harmattan partition (2). Fetched once, on the first
+# boot; delete the copies (for the NVS: the markers in /var/lib/n950) to
+# fetch them again.
 #
-# The NVS is copied over whatever is in place until the marker says it came
-# from Harmattan: images carry firmware-ti-connectivity's generic
-# wl127x-nvs.bin, and taking that for "already copied" left the N9 (and
-# fresh N950 installs) without their own calibration.
+# The NVS: Harmattan's /lib/firmware/wl1271-nvs.bin is a stock default
+# too (wl1271-cal pushed the CAL record to the driver at every start), so
+# the CAL record comes first, Harmattan's file only where CAL has none.
+# Either is copied over whatever is in place until a marker says so:
+# images carry firmware-ti-connectivity's generic wl127x-nvs.bin.
 
-description="Copy the N950's Wi-Fi, Bluetooth and FM files from Harmattan"
+description="Copy the phone's Wi-Fi, Bluetooth and FM files from CAL and Harmattan"
 
 HARMATTAN=/dev/mmcblk1p2
 MNT=/run/n950-harmattan
@@ -20,6 +21,8 @@ MNT=/run/n950-harmattan
 NVS=/lib/firmware/ti-connectivity/wl127x-nvs.bin
 FM=/lib/firmware/radio-wl1273-fw.bin
 NVS_MARK=/var/lib/n950/nvs-from-harmattan
+NVS_CAL=/var/lib/n950/nvs-from-cal
+NVS_NOCAL=/var/lib/n950/nvs-no-cal
 
 depend() {
 	after checkroot.sh mountall.sh
@@ -34,15 +37,27 @@ copy() {
 }
 
 start() {
-	[ -e "$NVS_MARK" ] && [ -e /lib/firmware/nokia/ti1273.bin ] && [ -e "$FM" ] && return 0
-	ebegin "Copying the Wi-Fi, Bluetooth and FM files from Harmattan"
+	{ [ -e "$NVS_CAL" ] || { [ -e "$NVS_NOCAL" ] && [ -e "$NVS_MARK" ]; }; } &&
+		[ -e /lib/firmware/nokia/ti1273.bin ] && [ -e "$FM" ] && return 0
+	ebegin "Copying the Wi-Fi, Bluetooth and FM files from CAL and Harmattan"
+	nvs_was=$(md5sum < "$NVS" 2>/dev/null)
+	if [ ! -e "$NVS_CAL" ] && [ ! -e "$NVS_NOCAL" ]; then
+		mkdir -p "$(dirname "$NVS")" "${NVS_CAL%/*}"
+		if [ ! -e "$NVS.generic" ] && [ -e "$NVS" ]; then
+			cp -p "$NVS" "$NVS.generic"
+		fi
+		if /usr/local/sbin/n950-cal-nvs "$NVS"; then
+			touch "$NVS_CAL"
+		else
+			touch "$NVS_NOCAL"
+		fi
+	fi
 	mkdir -p "$MNT"
 	if ! mount -o ro "$HARMATTAN" "$MNT"; then
 		eend 1 "cannot mount $HARMATTAN"
 		return 0
 	fi
-	nvs_was=$(md5sum < "$NVS" 2>/dev/null)
-	if [ ! -e "$NVS_MARK" ]; then
+	if [ ! -e "$NVS_CAL" ] && [ ! -e "$NVS_MARK" ]; then
 		if [ -f "$MNT/lib/firmware/wl1271-nvs.bin" ]; then
 			mkdir -p "$(dirname "$NVS")" "${NVS_MARK%/*}" &&
 				cp "$MNT/lib/firmware/wl1271-nvs.bin" "$NVS" && touch "$NVS_MARK"

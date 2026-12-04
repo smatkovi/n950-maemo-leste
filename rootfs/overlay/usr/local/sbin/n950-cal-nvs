@@ -1,0 +1,72 @@
+#!/usr/bin/python3
+"""Write the phone's own wl1271 calibration (NVS) from its CAL area.
+
+Harmattan never used /lib/firmware/wl1271-nvs.bin as it is: that file is the
+stock, uncalibrated NVS. At every start wl1271-cal read the record
+"wlan-nvs-t1" from CAL (the "config" mtd partition) and pushed it to the
+driver. The record is a complete 912-byte wl127x NVS, calibrated for this
+board at the factory; the N9's is dual band. With the generic one an N9
+heard access points on channel 11 much weaker than the PC next to it (its
+own router not at all, so it never got past authentication) and saw no
+5 GHz network.
+
+Usage: n950-cal-nvs <output file>
+Exits 1 (and writes nothing) if there is no valid record.
+"""
+import os
+import struct
+import sys
+
+NAME = b"wlan-nvs-t1"
+NVS_SIZE = 912
+HDR = struct.Struct("<4sBBH16sIII")  # magic, hdr ver, ver, flags, name, len, data crc, hdr crc
+
+
+def crc32(buf):
+    # CAL's CRC-32: reflected polynomial, initial value 0, no final xor
+    c = 0
+    for b in buf:
+        c ^= b
+        for _ in range(8):
+            c = (c >> 1) ^ (0xEDB88320 if c & 1 else 0)
+    return c
+
+
+def config_mtd():
+    with open("/proc/mtd") as f:
+        for line in f:
+            dev, _, _, name = line.split(None, 3)
+            if name.strip().strip('"') == "config":
+                return "/dev/" + dev.rstrip(":")
+    return None
+
+
+def main():
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    dev = config_mtd()
+    if not dev:
+        sys.exit("n950-cal-nvs: no config mtd partition")
+    with open(dev, "rb") as f:
+        cal = f.read()
+    best = None
+    pos = cal.find(b"ConF")
+    while pos >= 0:
+        magic, _, ver, _, name, length, dcrc, hcrc = HDR.unpack_from(cal, pos)
+        data = cal[pos + HDR.size:pos + HDR.size + length]
+        if (name.rstrip(b"\0") == NAME and length == NVS_SIZE and len(data) == length
+                and crc32(cal[pos:pos + 32]) == hcrc and crc32(data) == dcrc
+                and (best is None or ver > best[0])):
+            best = (ver, data)
+        pos = cal.find(b"ConF", pos + 4)
+    if best is None:
+        sys.exit("n950-cal-nvs: no valid %s record in %s" % (NAME.decode(), dev))
+    out = sys.argv[1]
+    tmp = out + ".new"
+    with open(tmp, "wb") as f:
+        f.write(best[1])
+    os.replace(tmp, out)
+
+
+if __name__ == "__main__":
+    main()

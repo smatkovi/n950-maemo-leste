@@ -3,6 +3,10 @@
 # derived from the eMMC's CID: the same on every boot, different between
 # phones. With an interface name, set it there (from 10-n950-wlan.rules,
 # while the interface is still down).
+#
+# /etc/n950-wlan-mac, if present, holds an address to use instead: a router
+# that has stopped answering the derived one (an N9 got stuck at the
+# WPA handshake on its home router, a fresh address connected at once).
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 cid=
 for d in /sys/class/mmc_host/mmc*/mmc*:*; do
@@ -12,6 +16,8 @@ done
 [ -n "$cid" ] || cid=$(cat /etc/machine-id 2>/dev/null)
 h=$(printf '%s' "$cid" | md5sum | cut -c1-10)
 mac=$(printf '02:%s:%s:%s:%s:%s' $(echo "$h" | sed 's/../& /g'))
+own=$(tr -d ' \t\n' < /etc/n950-wlan-mac 2>/dev/null)
+echo "$own" | grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$' && mac=$own
 if [ -n "$1" ]; then
 	ip link set dev "$1" address "$mac"
 else
